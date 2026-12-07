@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>多國換匯比較工具 | 帶美金 vs 帶台幣</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #4ade80;
+      --red: #f87171;
+      --yellow: #fbbf24;
+      --input-bg: #0f172a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html {
+      scroll-behavior: smooth;
+    }
+    body {
+      font-family: "Segoe UI", "Noto Sans TC", system-ui, sans-serif;
+      background: linear-gradient(145deg, #0f172a 0%, #1e293b 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px calc(230px + env(safe-area-inset-bottom));
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: 1.6rem;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+      scroll-margin-top: 16px;
+    }
+    .card h2 {
+      font-size: 1.1rem;
+      margin-bottom: 14px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .currency-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .cur-tab {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .cur-tab:hover {
+      border-color: var(--accent);
+    }
+    .cur-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0f172a;
+    }
+    .custom-cur-box {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      gap: 10px;
+      align-items: center;
+    }
+    .custom-cur-box.show {
+      display: flex;
+      flex-wrap: wrap;
+    }
+    .custom-cur-box input {
+      max-width: 160px;
+      padding: 8px 12px;
+      font-size: 0.95rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 560px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    input, select {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: var(--text);
+      font-size: 1rem;
+      transition: border-color 0.2s;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .rate-block {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(51, 65, 85, 0.6);
+    }
+    .rate-block:first-of-type {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+    .rate-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    @media (max-width: 500px) {
+      .rate-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+      }
+    }
+    .rate-row label { margin: 0; min-width: 155px; }
+    .rate-row input { flex: 1; }
+    .dir-toggle {
+      display: inline-flex;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    .dir-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .dir-btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .btn {
+      background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+      color: #0f172a;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 24px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 14px;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.35);
+    }
+    .btn-save {
+      background: linear-gradient(135deg, #22c55e, #4ade80);
+      color: #0f172a;
+      margin-top: 10px;
+    }
+    .btn-save:hover {
+      box-shadow: 0 6px 20px rgba(74, 222, 128, 0.35);
+    }
+    .save-panel {
+      margin-top: 16px;
+      padding: 14px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .save-row {
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 500px) {
+      .save-row {
+        grid-template-columns: 1fr;
+      }
+    }
+    .result-box {
+      background: #0f172a;
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 12px;
+      border: 1px solid var(--border);
+    }
+    .result-title {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .result-value {
+      font-size: 1.45rem;
+      font-weight: 700;
+    }
+    .better { color: var(--green); }
+    .worse { color: var(--red); }
+    .diff {
+      margin-top: 8px;
+      font-size: 0.95rem;
+    }
+    .cheat-sheet {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      font-size: 0.9rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-left: 6px;
+    }
+    .badge-win {
+      background: rgba(74, 222, 128, 0.15);
+      color: var(--green);
+    }
+    .badge-lose {
+      background: rgba(248, 113, 113, 0.15);
+      color: var(--red);
+    }
+    .comparison {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    @media (max-width: 560px) {
+      .comparison { grid-template-columns: 1fr; }
+    }
+    .path-card {
+      background: #0f172a;
+      border-radius: 12px;
+      padding: 14px;
+      border: 2px solid var(--border);
+    }
+    .path-card.winner {
+      border-color: var(--green);
+    }
+    .path-card h3 {
+      font-size: 0.95rem;
+      margin-bottom: 8px;
+    }
+    .amount {
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+    .detail {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .note {
+      font-size: 0.83rem;
+      color: var(--muted);
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--accent);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      text-decoration: none;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .link-btn:hover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    /* 換匯紀錄本樣式 */
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .history-header h2 {
+      margin-bottom: 0;
+    }
+    .history-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .mini-btn {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .mini-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .mini-btn.danger:hover {
+      border-color: var(--red);
+      color: var(--red);
+    }
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 520px) {
+      .summary-strip {
+        grid-template-columns: 1fr;
+      }
+    }
+    .stat-pill {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .stat-pill .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .stat-pill .stat-val {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--yellow);
+      margin-top: 2px;
+    }
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .history-item {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      position: relative;
+    }
+    .history-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px 12px;
+      margin-bottom: 6px;
+    }
+    .history-top-info {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px 0;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+    .history-location {
+      display: inline-block;
+      white-space: nowrap;
+      font-size: 0.85rem;
+      color: var(--yellow);
+      font-weight: 600;
+      margin-left: 2px;
+    }
+    .history-meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+    @media (max-width: 420px) {
+      .history-top {
+        align-items: flex-start;
+      }
+      .history-meta {
+        margin-left: auto;
+      }
+    }
+    .history-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      margin-right: 6px;
+    }
+    .history-main {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--green);
+    }
+    .history-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .history-btns {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .empty-history {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding: 20px 10px;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+    }
+
+    /* 右下角懸浮快速導覽列（預留底部空間避開浮水印） */
+    .floating-nav {
+      position: fixed;
+      right: 12px;
+      bottom: calc(104px + env(safe-area-inset-bottom));
+      max-height: 48vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      z-index: 20;
+      padding-bottom: 2px;
+    }
+    .fab-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      background: rgba(30, 41, 59, 0.94);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 9px 13px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      transition: transform 0.15s, background 0.15s;
+    }
+    .fab-btn:hover, .fab-btn:focus-visible {
+      transform: translateY(-2px);
+      background: var(--accent);
+      color: #0f172a;
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+    }
+    @media (max-width: 360px) {
+      .floating-nav { right: 6px; bottom: calc(118px + env(safe-area-inset-bottom)); }
+      .fab-btn { padding: 6px 8px; font-size: 0.72rem; }
+    }
+    @media (max-width: 480px) {
+      .floating-nav {
+        right: 10px;
+        bottom: calc(112px + env(safe-area-inset-bottom));
+        max-height: 42vh;
+        gap: 6px;
+      }
+      .fab-btn {
+        padding: 7px 11px;
+        font-size: 0.78rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>💱 多國換匯比較工具</h1>
+    <p class="subtitle">選擇目的地貨幣並輸入匯率，比較「帶美金去換」或「直接帶台幣換」哪種最划算</p>
+
+    <!-- 選擇目的地貨幣 -->
+    <div class="card" id="currencyCard">
+      <h2>🌍 選擇目的地貨幣</h2>
+      <div class="currency-tabs" id="currencyTabs">
+        <button type="button" class="cur-tab active" data-code="THB">🇹🇭 泰銖 (THB)</button>
+        <button type="button" class="cur-tab" data-code="JPY">🇯🇵 日圓 (JPY)</button>
+        <button type="button" class="cur-tab" data-code="KRW">🇰🇷 韓元 (KRW)</button>
+        <button type="button" class="cur-tab" data-code="EUR">🇪🇺 歐元 (EUR)</button>
+        <button type="button" class="cur-tab" data-code="CUSTOM">✏️ 其他/自訂</button>
+      </div>
+      <div class="custom-cur-box" id="customCurBox">
+        <span style="font-size:0.85rem; color:var(--muted);">幣別代碼：</span>
+        <input type="text" id="customCodeInput" maxlength="6" placeholder="如 VND / SGD" value="VND">
+        <span style="font-size:0.85rem; color:var(--muted);">中文名稱：</span>
+        <input type="text" id="customNameInput" maxlength="8" placeholder="如 越南盾" value="越南盾">
+      </div>
+    </div>
+
+    <!-- 快速連結 -->
+    <div class="card" id="linksCard">
+      <h2 id="linksTitle">🔗 快速查最新匯率（泰銖）</h2>
+      <p class="hint" style="margin-bottom:12px;">點擊即可開啟各換匯所 / 銀行即時牌告（新分頁）</p>
+      <div class="links" id="linksContainer"></div>
+    </div>
+
+    <!-- 匯率輸入 -->
+    <div class="card" id="rateCard">
+      <h2>① 輸入匯率</h2>
+
+      <!-- 1. 台幣換美金 -->
+      <div class="rate-block">
+        <div class="rate-row">
+          <label>台幣 → 美金（賣匯）</label>
+          <input type="number" id="twdToUsd" step="0.001" value="29.462" placeholder="例：29.462">
+        </div>
+        <p class="hint">意思：用多少台幣買 1 美金（台灣銀行賣美金給你的價格）</p>
+      </div>
+
+      <!-- 2. 美金換當地幣 -->
+      <div class="rate-block">
+        <div class="dir-toggle" id="usdTargetDir">
+          <button type="button" class="dir-btn active" data-dir="usd_per_1">1 USD = ? <span class="cur-code">THB</span></button>
+          <button type="button" class="dir-btn" data-dir="target_per_1">1 <span class="cur-code">THB</span> = ? USD</button>
+        </div>
+        <div class="rate-row">
+          <label id="usdTargetLabel">美金 ↔ 泰銖</label>
+          <input type="number" id="usdTargetRate" step="any" value="33.88" placeholder="請輸入匯率">
+        </div>
+        <p class="hint" id="usdTargetHint">意思：當地換匯所 1 美金可換到多少泰銖</p>
+      </div>
+
+      <!-- 3. 台幣換當地幣 -->
+      <div class="rate-block">
+        <div class="dir-toggle" id="twdTargetDir">
+          <button type="button" class="dir-btn active" data-dir="twd_per_1">1 TWD = ? <span class="cur-code">THB</span>（當地換匯所）</button>
+          <button type="button" class="dir-btn" data-dir="target_per_1">1 <span class="cur-code">THB</span> = ? TWD（台灣銀行賣匯）</button>
+        </div>
+        <div class="rate-row">
+          <label id="twdTargetLabel">台幣 ↔ 泰銖</label>
+          <input type="number" id="twdTargetRate" step="any" value="1.03" placeholder="請輸入匯率">
+        </div>
+        <p class="hint" id="twdTargetHint">意思：1 台幣可換到多少泰銖</p>
+      </div>
+    </div>
+
+    <!-- 金額輸入 -->
+    <div class="card" id="amountCard">
+      <h2>② 你要帶多少錢</h2>
+      <div class="grid">
+        <div>
+          <label>帶美金金額（USD）</label>
+          <input type="number" id="usdAmount" value="2000" min="0" step="1">
+        </div>
+        <div>
+          <label>或直接輸入台幣預算（TWD）</label>
+          <input type="number" id="twdBudget" value="" placeholder="改任一邊會自動同步換算">
+        </div>
+      </div>
+      <button type="button" class="btn" onclick="calculate(true)">重新計算並看結果</button>
+    </div>
+
+    <!-- 結果與儲存 -->
+    <div class="card" id="resultCard" style="display:none;">
+      <h2>③ 比較結果</h2>
+      <div id="resultContent"></div>
+
+      <!-- 儲存到換匯紀錄本（放於頁面主區塊內，完全不被右下角浮水印或懸浮按鈕遮擋） -->
+      <div class="save-panel">
+        <div style="font-size:0.9rem; font-weight:600; color:var(--green); margin-bottom:10px;">💾 紀錄這次換匯給之後參考</div>
+        <div style="margin-bottom:10px;">
+          <label>換匯日期</label>
+          <input type="date" id="saveDateInput" style="color-scheme: dark;">
+        </div>
+        <div class="save-row">
+          <div>
+            <label>採用方式</label>
+            <select id="saveMethodSelect">
+              <option value="AUTO">自動選較划算</option>
+              <option value="USD">帶美金換</option>
+              <option value="TWD">帶台幣換</option>
+            </select>
+          </div>
+          <div>
+            <label>換匯地點 / 管道</label>
+            <select id="saveLocationSelect" onchange="toggleCustomNoteInput()">
+              <option value="">（不指定）</option>
+              <option value="彰銀線上結匯">彰銀線上結匯</option>
+              <option value="臺灣銀行">臺灣銀行</option>
+              <option value="水門19換匯">水門19換匯</option>
+              <option value="匯狂換匯">匯狂換匯</option>
+              <option value="Siam Exchange">Siam Exchange</option>
+              <option value="SuperRich">SuperRich</option>
+              <option value="機場換匯">機場換匯</option>
+              <option value="外幣 ATM 提領">外幣 ATM 提領</option>
+              <option value="OTHER">✏️ 其他（手動輸入）</option>
+            </select>
+          </div>
+        </div>
+        <div id="customNoteWrapper" style="display:none; margin-top:10px;">
+          <label>手動輸入地點 / 備註</label>
+          <input type="text" id="saveNoteInput" placeholder="請輸入換匯所名稱或備註">
+        </div>
+        <button type="button" class="btn btn-save" onclick="saveCurrentRecord()">＋ 儲存這筆換匯紀錄</button>
+      </div>
+
+      <p class="note">
+        ※ 以上計算僅依你輸入的匯率，未含跨國提款手續費或刷卡回饋。<br>
+        ※ 實際換匯請再確認當日銀行 / 當地換匯所牌告。
+      </p>
+    </div>
+
+    <!-- 換匯紀錄本 -->
+    <div class="card" id="historyCard">
+      <div class="history-header">
+        <h2>📒 我的換匯紀錄本</h2>
+        <div class="history-actions">
+          <button type="button" class="mini-btn" style="border-color:var(--green); color:var(--green);" onclick="downloadSelfContainedHtml()">💾 下載保存檔</button>
+          <button type="button" class="mini-btn" onclick="copyHistoryText()">📋 複製文字</button>
+          <button type="button" class="mini-btn" onclick="exportHistoryCsv()">📊 匯出 CSV</button>
+          <button type="button" class="mini-btn danger" onclick="clearAllHistory()">🗑️ 清空</button>
+        </div>
+      </div>
+      <p class="hint" style="margin-bottom:8px;">紀錄優先儲存在本機瀏覽器；若更換網址、瀏覽器或裝置，請先下載保存檔或匯出 CSV 備份。</p>
+      <p class="hint" id="storageStatus" role="status" aria-live="polite" style="margin-bottom:12px;"></p>
+      <div id="historySummary"></div>
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <!-- 右下角快速跳轉按鈕（手機版自動縮小間距與字級，避開平台浮水印） -->
+  <div class="floating-nav">
+    <button type="button" class="fab-btn" onclick="jumpTo('linksCard')">🔗 查匯率</button>
+    <button type="button" class="fab-btn" onclick="jumpTo('rateCard', 'twdToUsd')">✏️ 輸匯率</button>
+    <button type="button" class="fab-btn" onclick="jumpTo('amountCard', 'usdAmount')">💰 帶多少錢</button>
+    <button type="button" class="fab-btn" onclick="jumpTo('historyCard')">📒 紀錄本</button>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'multi_currency_exchange_records_v1';
+    const FORM_STATE_KEY = 'multi_currency_exchange_form_v1';
+    const EMBEDDED_INITIAL_RECORDS = /*__EMBEDDED_RECORDS__*/[]/*__END_EMBEDDED_RECORDS__*/;
+    const EMBEDDED_INITIAL_FORM = /*__EMBEDDED_FORM__*/null/*__END_EMBEDDED_FORM__*/;
+
+    function encodeStateToHash(obj) {
+      try {
+        const json = JSON.stringify(obj);
+        const b64 = btoa(unescape(encodeURIComponent(json)));
+        return b64;
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function decodeStateFromHash() {
+      try {
+        const hash = window.location.hash || '';
+        const match = hash.match(/(?:^#|[&#])data=([^&]+)/);
+        if (!match) return null;
+        const json = decodeURIComponent(escape(atob(match[1])));
+        return JSON.parse(json);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function syncUrlHash() {
+      try {
+        const payload = {
+          v: 2,
+          f: getCurrentFormState(),
+          r: loadRecords(),
+          savedAt: Date.now()
+        };
+        const encoded = encodeStateToHash(payload);
+        if (encoded && encoded.length < 30000) {
+          history.replaceState(null, '', '#data=' + encoded);
+        } else {
+          // Never leave an older hash snapshot behind: it could restore stale records.
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+          setStorageStatus('紀錄較多，已停止寫入網址備份；本機保存仍會繼續。請定期下載保存檔。', true);
+        }
+      } catch (e) {
+        setStorageStatus('網址備份更新失敗；請下載保存檔備份。', true);
+      }
+    }
+
+    function getCurrentFormState() {
+      return {
+        presetKey: currentPresetKey,
+        customCode: document.getElementById('customCodeInput').value,
+        customName: document.getElementById('customNameInput').value,
+        usdTargetDir,
+        twdTargetDir,
+        twdToUsd: document.getElementById('twdToUsd').value,
+        usdTargetRate: document.getElementById('usdTargetRate').value,
+        twdTargetRate: document.getElementById('twdTargetRate').value,
+        usdAmount: document.getElementById('usdAmount').value,
+        twdBudget: document.getElementById('twdBudget').value,
+        lastEditedCurrency
+      };
+    }
+
+    function setStorageStatus(message, warning = false) {
+      const el = document.getElementById('storageStatus');
+      if (!el) return;
+      el.textContent = message || '';
+      el.style.color = warning ? 'var(--yellow)' : 'var(--muted)';
+    }
+
+    function saveFormState() {
+      const state = getCurrentFormState();
+      try {
+        localStorage.setItem(FORM_STATE_KEY, JSON.stringify(state));
+      } catch (e) {
+        setStorageStatus('瀏覽器無法保存設定，請下載保存檔備份。', true);
+      }
+      syncUrlHash();
+    }
+
+    function loadSavedFormState() {
+      try {
+        const raw = localStorage.getItem(FORM_STATE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      const hashData = decodeStateFromHash();
+      if (hashData && hashData.f) return hashData.f;
+      return EMBEDDED_INITIAL_FORM;
+    }
+
+    const PRESETS = {
+      THB: {
+        name: '泰銖',
+        code: 'THB',
+        usdDir: 'usd_per_1',
+        usdRate: 33.88,
+        twdDir: 'twd_per_1',
+        twdRate: 1.03,
+        decimals: 0,
+        links: [
+          { name: '水門19換匯', url: 'https://www.facebook.com/19Exchange' },
+          { name: '匯狂換匯', url: 'https://ratchadaexchange.shop/' },
+          { name: 'Siam Exchange', url: 'http://www.siamexchange.co.th/home/#/' },
+          { name: '彰銀匯率', url: 'https://www.bankchb.com/frontend/G0100_query.jsp' }
+        ]
+      },
+      JPY: {
+        name: '日圓',
+        code: 'JPY',
+        usdDir: 'usd_per_1',
+        usdRate: 152.5,
+        twdDir: 'target_per_1',
+        twdRate: 0.214,
+        decimals: 0,
+        links: [
+          { name: '彰銀匯率', url: 'https://www.bankchb.com/frontend/G0100_query.jsp' },
+          { name: '臺灣銀行牌告', url: 'https://rate.bot.com.tw/xrt?Lang=zh-TW' },
+          { name: 'Wise 即時匯率', url: 'https://wise.com/zh-hk/currency-converter/twd-to-jpy-rate' }
+        ]
+      },
+      KRW: {
+        name: '韓元',
+        code: 'KRW',
+        usdDir: 'usd_per_1',
+        usdRate: 1390,
+        twdDir: 'twd_per_1',
+        twdRate: 42.5,
+        decimals: 0,
+        links: [
+          { name: 'Creatrip 明洞匯率', url: 'https://creatrip.com/exchange' },
+          { name: '彰銀匯率', url: 'https://www.bankchb.com/frontend/G0100_query.jsp' },
+          { name: '臺灣銀行牌告', url: 'https://rate.bot.com.tw/xrt?Lang=zh-TW' }
+        ]
+      },
+      EUR: {
+        name: '歐元',
+        code: 'EUR',
+        usdDir: 'target_per_1',
+        usdRate: 1.08,
+        twdDir: 'target_per_1',
+        twdRate: 35.1,
+        decimals: 2,
+        links: [
+          { name: '彰銀匯率', url: 'https://www.bankchb.com/frontend/G0100_query.jsp' },
+          { name: '臺灣銀行牌告', url: 'https://rate.bot.com.tw/xrt?Lang=zh-TW' },
+          { name: 'XE 匯率換算', url: 'https://www.xe.com/currencyconverter/' }
+        ]
+      },
+      CUSTOM: {
+        name: '越南盾',
+        code: 'VND',
+        usdDir: 'usd_per_1',
+        usdRate: 25300,
+        twdDir: 'twd_per_1',
+        twdRate: 775,
+        decimals: 0,
+        links: [
+          { name: '彰銀匯率', url: 'https://www.bankchb.com/frontend/G0100_query.jsp' },
+          { name: '臺灣銀行牌告', url: 'https://rate.bot.com.tw/xrt?Lang=zh-TW' },
+          { name: 'XE 匯率換算', url: 'https://www.xe.com/currencyconverter/' }
+        ]
+      }
+    };
+
+    let currentPresetKey = 'THB';
+    let usdTargetDir = 'usd_per_1';
+    let twdTargetDir = 'twd_per_1';
+    let lastEditedCurrency = 'usd';
+    let latestCalcState = null;
+
+    function getActiveCurrency() {
+      if (currentPresetKey === 'CUSTOM') {
+        const code = (document.getElementById('customCodeInput').value || 'VND').trim().toUpperCase();
+        const name = (document.getElementById('customNameInput').value || code).trim();
+        return { name, code, decimals: 2, links: PRESETS.CUSTOM.links };
+      }
+      return PRESETS[currentPresetKey];
+    }
+
+    function jumpTo(cardId, focusInputId) {
+      const target = document.getElementById(cardId);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      if (focusInputId) {
+        setTimeout(() => {
+          const input = document.getElementById(focusInputId);
+          if (input) {
+            input.focus();
+            input.select();
+          }
+        }, 350);
+      }
+    }
+
+    function updateLabelsAndLinks() {
+      const cur = getActiveCurrency();
+
+      document.querySelectorAll('.cur-code').forEach(el => {
+        el.textContent = cur.code;
+      });
+
+      document.getElementById('linksTitle').textContent = `🔗 快速查最新匯率（${cur.name}）`;
+      const linksContainer = document.getElementById('linksContainer');
+      linksContainer.innerHTML = cur.links.map(l =>
+        `<a class="link-btn" href="${l.url}" target="_blank" rel="noopener">${l.name}</a>`
+      ).join('');
+
+      document.querySelectorAll('#usdTargetDir .dir-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.dir === usdTargetDir);
+      });
+      document.getElementById('usdTargetLabel').textContent = `美金 ↔ ${cur.name}`;
+      document.getElementById('usdTargetHint').textContent = usdTargetDir === 'usd_per_1'
+        ? `意思：1 美金可換到多少 ${cur.name}（泰銖、日圓、韓元常用）`
+        : `意思：1 ${cur.name} 等於多少美金（歐元、英鎊常用，如 1 EUR = 1.08 USD）`;
+
+      document.querySelectorAll('#twdTargetDir .dir-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.dir === twdTargetDir);
+      });
+      document.getElementById('twdTargetLabel').textContent = `台幣 ↔ ${cur.name}`;
+      document.getElementById('twdTargetHint').textContent = twdTargetDir === 'twd_per_1'
+        ? `意思：1 台幣可換到多少 ${cur.name}（泰國、韓國當地換匯所牌告常用）`
+        : `意思：用多少台幣買 1 ${cur.name}（台灣銀行買日圓、歐元現鈔賣出價常用）`;
+    }
+
+    function selectPreset(key, skipDefaultRates = false) {
+      currentPresetKey = key;
+      const preset = PRESETS[key];
+
+      document.querySelectorAll('#currencyTabs .cur-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.code === key);
+      });
+
+      const customBox = document.getElementById('customCurBox');
+      if (key === 'CUSTOM') {
+        customBox.classList.add('show');
+      } else {
+        customBox.classList.remove('show');
+      }
+
+      if (!skipDefaultRates) {
+        usdTargetDir = preset.usdDir;
+        twdTargetDir = preset.twdDir;
+        document.getElementById('usdTargetRate').value = preset.usdRate;
+        document.getElementById('twdTargetRate').value = preset.twdRate;
+      }
+
+      updateLabelsAndLinks();
+      calculate(false);
+    }
+
+    function calculate(shouldScroll = false) {
+      const cur = getActiveCurrency();
+      const twdToUsd = parseFloat(document.getElementById('twdToUsd').value) || 0;
+      const rawUsdRate = parseFloat(document.getElementById('usdTargetRate').value) || 0;
+      const rawTwdRate = parseFloat(document.getElementById('twdTargetRate').value) || 0;
+
+      const usdInput = document.getElementById('usdAmount');
+      const twdInput = document.getElementById('twdBudget');
+      let usdAmount = parseFloat(usdInput.value) || 0;
+      let twdBudget = parseFloat(twdInput.value) || 0;
+
+      const validRates = [twdToUsd, rawUsdRate, rawTwdRate].every(v => Number.isFinite(v) && v > 0);
+      const validAmounts = Number.isFinite(usdAmount) && Number.isFinite(twdBudget) && usdAmount >= 0 && twdBudget >= 0;
+      if (!validRates || !validAmounts) {
+        saveFormState();
+        if (shouldScroll) alert('請輸入大於 0 的三個匯率，金額不可為負數。');
+        return;
+      }
+
+      if (lastEditedCurrency === 'twd' && twdBudget > 0) {
+        usdAmount = twdBudget / twdToUsd;
+        usdInput.value = usdAmount.toFixed(2);
+      } else {
+        twdBudget = usdAmount * twdToUsd;
+        twdInput.value = twdBudget > 0 ? Math.round(twdBudget) : '';
+      }
+
+      const targetPerUsd = (usdTargetDir === 'usd_per_1') ? rawUsdRate : (1 / rawUsdRate);
+      const targetPerTwd = (twdTargetDir === 'twd_per_1') ? rawTwdRate : (1 / rawTwdRate);
+
+      const targetFromUsd = usdAmount * targetPerUsd;
+      const targetFromTwd = twdBudget * targetPerTwd;
+
+      const effectiveUsdPath = twdBudget > 0 ? (targetFromUsd / twdBudget) : 0;
+      const effectiveTwdPath = targetPerTwd;
+
+      const betterIsUsd = targetFromUsd > targetFromTwd;
+      const bestTargetTotal = Math.max(targetFromUsd, targetFromTwd);
+      const diff = Math.abs(targetFromUsd - targetFromTwd);
+      const minTarget = Math.min(targetFromUsd, targetFromTwd);
+      const percent = minTarget > 0 ? ((diff / minTarget) * 100).toFixed(2) : '0.00';
+
+      const twdPer1Target = bestTargetTotal > 0 ? (twdBudget / bestTargetTotal) : 0;
+      const decimals = cur.decimals;
+
+      // 保存最新計算狀態供儲存紀錄使用
+      latestCalcState = {
+        presetKey: currentPresetKey,
+        currencyCode: cur.code,
+        currencyName: cur.name,
+        decimals,
+        twdToUsd,
+        usdTargetDir,
+        rawUsdRate,
+        twdTargetDir,
+        rawTwdRate,
+        usdAmount,
+        twdBudget,
+        targetFromUsd,
+        targetFromTwd,
+        betterIsUsd
+      };
+
+      const pathADetail = usdTargetDir === 'usd_per_1'
+        ? `${usdAmount.toFixed(2)} USD × ${rawUsdRate}`
+        : `${usdAmount.toFixed(2)} USD ÷ ${rawUsdRate}`;
+
+      const pathBDetail = twdTargetDir === 'twd_per_1'
+        ? `${twdBudget.toFixed(0)} TWD × ${rawTwdRate}`
+        : `${twdBudget.toFixed(0)} TWD ÷ ${rawTwdRate}`;
+
+      const safeName = escapeHtml(cur.name);
+      const safeCode = escapeHtml(cur.code);
+      const resultHtml = `
+        <div class="result-box">
+          <div class="result-title">你的台幣預算</div>
+          <div class="result-value">${twdBudget.toLocaleString(undefined, {maximumFractionDigits: 0})} TWD</div>
+          <div class="detail">對應約 ${usdAmount.toLocaleString(undefined, {maximumFractionDigits: 2})} USD</div>
+        </div>
+
+        <div class="comparison">
+          <div class="path-card ${betterIsUsd ? 'winner' : ''}">
+            <h3>路徑 A：先換美金再換${safeName} ${betterIsUsd ? '<span class="badge badge-win">較划算</span>' : '<span class="badge badge-lose">較差</span>'}</h3>
+            <div class="amount ${betterIsUsd ? 'better' : 'worse'}">${targetFromUsd.toLocaleString(undefined, {maximumFractionDigits: decimals})} ${safeCode}</div>
+            <div class="detail">
+              ${pathADetail}<br>
+              等效：1 TWD ≈ ${effectiveUsdPath.toFixed(4)} ${safeCode}
+            </div>
+          </div>
+          <div class="path-card ${!betterIsUsd ? 'winner' : ''}">
+            <h3>路徑 B：直接帶台幣換${safeName} ${!betterIsUsd ? '<span class="badge badge-win">較划算</span>' : '<span class="badge badge-lose">較差</span>'}</h3>
+            <div class="amount ${!betterIsUsd ? 'better' : 'worse'}">${targetFromTwd.toLocaleString(undefined, {maximumFractionDigits: decimals})} ${safeCode}</div>
+            <div class="detail">
+              ${pathBDetail}<br>
+              等效：1 TWD ≈ ${effectiveTwdPath.toFixed(4)} ${safeCode}
+            </div>
+          </div>
+        </div>
+
+        <div class="result-box" style="margin-top:16px;">
+          <div class="result-title">結論</div>
+          <div class="result-value ${betterIsUsd ? 'better' : 'worse'}">
+            ${betterIsUsd ? '帶美金比較划算' : '帶台幣比較划算'}
+          </div>
+          <div class="diff">
+            多換到約 <strong>${diff.toLocaleString(undefined, {maximumFractionDigits: decimals})} ${safeCode}</strong>
+            （約 ${percent}%，折合台幣約 <strong>${Math.round(diff * twdPer1Target).toLocaleString()} TWD</strong>）
+          </div>
+          <div class="cheat-sheet">
+            💡 <strong>當地逛街心算小抄：</strong>看到標價時，<strong>${safeCode} 金額 × ${twdPer1Target.toFixed(4)} ≈ 台幣</strong>
+            （例如 1,000 ${safeCode} ≈ ${Math.round(1000 * twdPer1Target).toLocaleString()} TWD）
+          </div>
+        </div>
+      `;
+
+      document.getElementById('resultContent').innerHTML = resultHtml;
+      document.getElementById('resultCard').style.display = 'block';
+      saveFormState();
+      if (shouldScroll) {
+        document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    // --- 換匯紀錄本 (localStorage + URL Hash + 內嵌備份) ---
+    let memoryFallbackRecords = null;
+
+    function loadRecords() {
+      if (memoryFallbackRecords !== null) return memoryFallbackRecords;
+
+      // Local storage is authoritative when present, including an intentionally empty list.
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw !== null) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            memoryFallbackRecords = parsed;
+            return memoryFallbackRecords;
+          }
+        }
+      } catch (e) {
+        setStorageStatus('讀取本機紀錄失敗；正在嘗試其他備份來源。', true);
+      }
+
+      const hashData = decodeStateFromHash();
+      if (hashData && Array.isArray(hashData.r)) {
+        memoryFallbackRecords = hashData.r;
+        return memoryFallbackRecords;
+      }
+
+      memoryFallbackRecords = Array.isArray(EMBEDDED_INITIAL_RECORDS) ? EMBEDDED_INITIAL_RECORDS : [];
+      return memoryFallbackRecords;
+    }
+
+    function saveRecords(records) {
+      memoryFallbackRecords = Array.isArray(records) ? records : [];
+      let stored = false;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(memoryFallbackRecords));
+        stored = true;
+      } catch (e) {
+        setStorageStatus('本機儲存空間不可用或已滿！請立即下載保存檔或匯出 CSV。', true);
+      }
+      syncUrlHash();
+      if (stored) setStorageStatus('✓ 紀錄已保存於此瀏覽器。建議定期下載保存檔備份。');
+    }
+
+    function downloadSelfContainedHtml() {
+      // Escape script-breaking characters before embedding user-entered text in a script block.
+      const safeJson = value => JSON.stringify(value)
+        .replace(/</g, '\\u003c')
+        .replace(/>/g, '\\u003e')
+        .replace(/&/g, '\\u0026')
+        .replace(/\\u2028/g, '\\u2028')
+        .replace(/\\u2029/g, '\\u2029');
+      const recordsJson = safeJson(loadRecords());
+      const formJson = safeJson(getCurrentFormState());
+      let sourceHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      sourceHtml = sourceHtml.replace(
+        /\/\*__EMBEDDED_RECORDS__\*\/[\s\S]*?\/\*__END_EMBEDDED_RECORDS__\*\//,
+        '/*__EMBEDDED_RECORDS__*/' + recordsJson + '/*__END_EMBEDDED_RECORDS__*/'
+      );
+      sourceHtml = sourceHtml.replace(
+        /\/\*__EMBEDDED_FORM__\*\/[\s\S]*?\/\*__END_EMBEDDED_FORM__\*\//,
+        '/*__EMBEDDED_FORM__*/' + formJson + '/*__END_EMBEDDED_FORM__*/'
+      );
+      const blob = new Blob([sourceHtml], { type: 'text/html;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `換匯比較與紀錄_${getTodayDateStr()}.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function getTodayDateStr() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
+    function formatNow() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())}`;
+    }
+
+    function toggleCustomNoteInput() {
+      const locVal = document.getElementById('saveLocationSelect').value;
+      const wrapper = document.getElementById('customNoteWrapper');
+      const input = document.getElementById('saveNoteInput');
+      if (locVal === 'OTHER') {
+        wrapper.style.display = 'block';
+        input.focus();
+      } else {
+        wrapper.style.display = 'none';
+      }
+    }
+
+    function saveCurrentRecord() {
+      if (!latestCalcState || latestCalcState.twdBudget <= 0) {
+        alert('請先輸入正確的匯率與金額');
+        return;
+      }
+
+      const rawDate = document.getElementById('saveDateInput').value;
+      const displayDate = rawDate ? rawDate.replace(/-/g, '/') : formatNow();
+      const methodSel = document.getElementById('saveMethodSelect').value;
+      const locSel = document.getElementById('saveLocationSelect').value;
+      const customNote = document.getElementById('saveNoteInput').value.trim();
+      const note = (locSel === 'OTHER') ? customNote : locSel;
+
+      let useUsd = latestCalcState.betterIsUsd;
+      if (methodSel === 'USD') useUsd = true;
+      if (methodSel === 'TWD') useUsd = false;
+
+      const receivedTarget = useUsd ? latestCalcState.targetFromUsd : latestCalcState.targetFromTwd;
+      const effectiveTwdPerTarget = receivedTarget > 0 ? (latestCalcState.twdBudget / receivedTarget) : 0;
+      const effectiveTargetPerTwd = latestCalcState.twdBudget > 0 ? (receivedTarget / latestCalcState.twdBudget) : 0;
+
+      const record = {
+        id: Date.now(),
+        rawDate: rawDate || getTodayDateStr(),
+        time: displayDate,
+        presetKey: latestCalcState.presetKey,
+        currencyCode: latestCalcState.currencyCode,
+        currencyName: latestCalcState.currencyName,
+        decimals: latestCalcState.decimals,
+        method: useUsd ? '帶美金換' : '帶台幣換',
+        useUsd,
+        twdBudget: Math.round(latestCalcState.twdBudget),
+        usdAmount: Number(latestCalcState.usdAmount.toFixed(2)),
+        receivedTarget: Number(receivedTarget.toFixed(latestCalcState.decimals)),
+        twdToUsd: latestCalcState.twdToUsd,
+        usdTargetDir: latestCalcState.usdTargetDir,
+        rawUsdRate: latestCalcState.rawUsdRate,
+        twdTargetDir: latestCalcState.twdTargetDir,
+        rawTwdRate: latestCalcState.rawTwdRate,
+        effectiveTwdPerTarget: Number(effectiveTwdPerTarget.toFixed(4)),
+        effectiveTargetPerTwd: Number(effectiveTargetPerTwd.toFixed(4)),
+        note
+      };
+
+      const records = loadRecords();
+      records.unshift(record);
+      saveRecords(records);
+
+      document.getElementById('saveLocationSelect').value = '';
+      document.getElementById('saveNoteInput').value = '';
+      document.getElementById('customNoteWrapper').style.display = 'none';
+      renderHistory();
+      jumpTo('historyCard');
+    }
+
+    function applyRecord(id) {
+      const records = loadRecords();
+      const rec = records.find(r => r.id === id);
+      if (!rec) return;
+
+      if (rec.presetKey === 'CUSTOM') {
+        document.getElementById('customCodeInput').value = rec.currencyCode;
+        document.getElementById('customNameInput').value = rec.currencyName;
+      }
+
+      usdTargetDir = rec.usdTargetDir || 'usd_per_1';
+      twdTargetDir = rec.twdTargetDir || 'twd_per_1';
+      document.getElementById('twdToUsd').value = rec.twdToUsd;
+      document.getElementById('usdTargetRate').value = rec.rawUsdRate;
+      document.getElementById('twdTargetRate').value = rec.rawTwdRate;
+
+      lastEditedCurrency = 'usd';
+      document.getElementById('usdAmount').value = rec.usdAmount;
+      document.getElementById('twdBudget').value = rec.twdBudget;
+      if (rec.rawDate) {
+        document.getElementById('saveDateInput').value = rec.rawDate;
+      }
+
+      selectPreset(rec.presetKey || 'THB', true);
+      jumpTo('rateCard');
+    }
+
+    function deleteRecord(id) {
+      const records = loadRecords().filter(r => r.id !== id);
+      saveRecords(records);
+      renderHistory();
+    }
+
+    function clearAllHistory() {
+      const records = loadRecords();
+      if (!records.length) return;
+      if (confirm('確定要清空所有換匯紀錄嗎？')) {
+        saveRecords([]);
+        renderHistory();
+      }
+    }
+
+    function renderHistory() {
+      const records = loadRecords();
+      const summaryEl = document.getElementById('historySummary');
+      const listEl = document.getElementById('historyList');
+
+      if (!records.length) {
+        summaryEl.innerHTML = '';
+        listEl.innerHTML = '<div class="empty-history">目前尚無紀錄。計算完畢後，點擊上方「＋ 儲存這筆換匯紀錄」即可保存。</div>';
+        return;
+      }
+
+      // 依目前選擇的幣別計算分批換匯加總與平均成本
+      const activeCur = getActiveCurrency();
+      const sameCurRecords = records.filter(r => r.currencyCode === activeCur.code);
+
+      if (sameCurRecords.length > 0) {
+        const sumTwd = sameCurRecords.reduce((acc, r) => acc + r.twdBudget, 0);
+        const sumTarget = sameCurRecords.reduce((acc, r) => acc + r.receivedTarget, 0);
+        const avgTwdPer1Target = sumTarget > 0 ? (sumTwd / sumTarget) : 0;
+
+        summaryEl.innerHTML = `
+          <div style="font-size:0.82rem; color:var(--accent); margin-bottom:6px; font-weight:600;">
+            📊 ${escapeHtml(activeCur.name)} (${escapeHtml(activeCur.code)}) 累計統計（共 ${sameCurRecords.length} 筆）
+          </div>
+          <div class="summary-strip">
+            <div class="stat-pill">
+              <div class="stat-label">累計投入台幣</div>
+              <div class="stat-val">${sumTwd.toLocaleString()} TWD</div>
+            </div>
+            <div class="stat-pill">
+              <div class="stat-label">累計換得${escapeHtml(activeCur.name)}</div>
+              <div class="stat-val">${sumTarget.toLocaleString(undefined, {maximumFractionDigits: activeCur.decimals})} ${escapeHtml(activeCur.code)}</div>
+            </div>
+            <div class="stat-pill">
+              <div class="stat-label">平均成本匯率</div>
+              <div class="stat-val">1 ${escapeHtml(activeCur.code)} ≈ ${avgTwdPer1Target.toFixed(4)} TWD</div>
+            </div>
+          </div>
+        `;
+      } else {
+        summaryEl.innerHTML = '';
+      }
+
+      listEl.innerHTML = `<div class="history-list">` + records.map(r => {
+        const spendDesc = r.useUsd
+          ? `${r.usdAmount.toLocaleString()} USD（約 ${r.twdBudget.toLocaleString()} TWD）`
+          : `${r.twdBudget.toLocaleString()} TWD`;
+        const rateDetail = r.useUsd
+          ? `美金買價 ${r.twdToUsd} ｜ 當地換匯 ${r.rawUsdRate}`
+          : `直接換匯率 ${r.rawTwdRate}`;
+
+        return `
+          <div class="history-item">
+            <div class="history-top">
+              <div class="history-top-info">
+                <span class="history-tag">${escapeHtml(r.currencyName)} (${escapeHtml(r.currencyCode)})</span>
+                <span class="history-tag">${escapeHtml(r.method)}</span>
+                ${r.note ? `<span class="history-location">📍 ${escapeHtml(r.note)}</span>` : ''}
+              </div>
+              <span class="history-meta">${escapeHtml(r.time)}</span>
+            </div>
+            <div class="history-main">
+              ${spendDesc} → ${r.receivedTarget.toLocaleString(undefined, {maximumFractionDigits: r.decimals ?? 0})} ${escapeHtml(r.currencyCode)}
+            </div>
+            <div class="history-sub">
+              ${rateDetail} ｜ 等效：1 ${escapeHtml(r.currencyCode)} ≈ ${r.effectiveTwdPerTarget} TWD（1 TWD ≈ ${r.effectiveTargetPerTwd} ${escapeHtml(r.currencyCode)}）
+            </div>
+            <div class="history-btns">
+              <button type="button" class="mini-btn" onclick="applyRecord(${r.id})">🔄 帶入重算</button>
+              <button type="button" class="mini-btn danger" onclick="deleteRecord(${r.id})">刪除</button>
+            </div>
+          </div>
+        `;
+      }).join('') + `</div>`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function copyHistoryText() {
+      const records = loadRecords();
+      if (!records.length) {
+        alert('目前沒有可複製的紀錄');
+        return;
+      }
+      const lines = records.map((r, i) => {
+        const notePart = r.note ? ` [${r.note}]` : '';
+        return `${i + 1}. ${escapeHtml(r.time)}${notePart}｜${escapeHtml(r.currencyName)}(${escapeHtml(r.currencyCode)}) ${escapeHtml(r.method)}：${r.twdBudget.toLocaleString()} TWD → ${r.receivedTarget.toLocaleString()} ${escapeHtml(r.currencyCode)}（1 ${escapeHtml(r.currencyCode)} ≈ ${r.effectiveTwdPerTarget} TWD）`;
+      });
+      const text = '【換匯紀錄】\n' + lines.join('\n');
+      navigator.clipboard.writeText(text).then(() => {
+        alert('已複製換匯紀錄到剪貼簿！');
+      }).catch(() => {
+        alert('複製失敗，請改用匯出 CSV');
+      });
+    }
+
+    function exportHistoryCsv() {
+      const records = loadRecords();
+      if (!records.length) {
+        alert('目前沒有可匯出的紀錄');
+        return;
+      }
+      const headers = ['時間', '幣別代碼', '幣別名稱', '方式', '備註', '台幣金額(TWD)', '美金金額(USD)', '換得外幣', '台幣換美金匯率', '美金換外幣匯率', '台幣換外幣匯率', '等效1外幣換台幣'];
+      const csvCell = value => {
+        let v = String(value ?? '');
+        if (/^\\s*[=+@-]/.test(v)) v = "'" + v;
+        return '"' + v.replace(/"/g, '""') + '"';
+      };
+      const rows = records.map(r => [
+        r.time, r.currencyCode, r.currencyName, r.method, r.note || '',
+        r.twdBudget, r.usdAmount, r.receivedTarget, r.twdToUsd,
+        r.rawUsdRate, r.rawTwdRate, r.effectiveTwdPerTarget
+      ]);
+      const csvContent = '\uFEFF' + [headers.map(csvCell).join(','), ...rows.map(row => row.map(csvCell).join(','))].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `換匯紀錄_${getTodayDateStr()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('#currencyTabs .cur-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectPreset(btn.dataset.code);
+          renderHistory();
+        });
+      });
+
+      ['customCodeInput', 'customNameInput'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => {
+          updateLabelsAndLinks();
+          calculate(false);
+          saveFormState();
+          renderHistory();
+        });
+      });
+
+      document.querySelectorAll('#usdTargetDir .dir-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          usdTargetDir = btn.dataset.dir;
+          updateLabelsAndLinks();
+          calculate(false);
+        });
+      });
+
+      document.querySelectorAll('#twdTargetDir .dir-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          twdTargetDir = btn.dataset.dir;
+          updateLabelsAndLinks();
+          calculate(false);
+        });
+      });
+
+      ['twdToUsd', 'usdTargetRate', 'twdTargetRate'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => {
+          calculate(false);
+          saveFormState();
+        });
+      });
+
+      document.getElementById('usdAmount').addEventListener('input', () => {
+        lastEditedCurrency = 'usd';
+        calculate(false);
+        saveFormState();
+      });
+
+      document.getElementById('twdBudget').addEventListener('input', () => {
+        lastEditedCurrency = 'twd';
+        calculate(false);
+        saveFormState();
+      });
+
+      document.getElementById('saveDateInput').value = getTodayDateStr();
+      const savedForm = loadSavedFormState();
+      if (savedForm && savedForm.presetKey) {
+        if (savedForm.customCode) document.getElementById('customCodeInput').value = savedForm.customCode;
+        if (savedForm.customName) document.getElementById('customNameInput').value = savedForm.customName;
+        if (savedForm.twdToUsd) document.getElementById('twdToUsd').value = savedForm.twdToUsd;
+        if (savedForm.usdTargetRate) document.getElementById('usdTargetRate').value = savedForm.usdTargetRate;
+        if (savedForm.twdTargetRate) document.getElementById('twdTargetRate').value = savedForm.twdTargetRate;
+        if (savedForm.usdAmount !== undefined) document.getElementById('usdAmount').value = savedForm.usdAmount;
+        if (savedForm.twdBudget !== undefined) document.getElementById('twdBudget').value = savedForm.twdBudget;
+        usdTargetDir = savedForm.usdTargetDir || 'usd_per_1';
+        twdTargetDir = savedForm.twdTargetDir || 'twd_per_1';
+        lastEditedCurrency = savedForm.lastEditedCurrency || 'usd';
+        selectPreset(savedForm.presetKey, true);
+      } else {
+        selectPreset('THB');
+      }
+      renderHistory();
+    });
+  </script>
+</body>
+</html>
